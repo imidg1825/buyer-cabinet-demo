@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {money,positions,summarize,states} from './model.js';
+const order=JSON.parse(readFileSync(new URL('./data/order.json',import.meta.url)));
+test('original 9 matched, 1 pending, and correct integer total',()=>{assert.deepEqual(summarize(positions(order,1)),{total:13178600,matched:9,pending:1});for(const p of order.items.filter(x=>x.status==='matched'))assert.equal(p.quantity*p.unitPriceKopecks,p.lineTotalKopecks);});
+test('unmatched is not zero and no ETA is invented',()=>{const p=order.items.find(x=>x.status==='pending');assert.equal(p.lineTotalKopecks,null);assert.equal(p.shippingEta,null);assert.equal(money(p.lineTotalKopecks),'—');});
+test('initial simulation leaves original order data unchanged',()=>{assert.deepEqual(summarize(positions(order,0)),{total:0,matched:0,pending:10});assert.equal(order.items[0].status,'matched');});
+test('invoice PDF is present and payment is distinct from processing',()=>{assert.equal(readFileSync(new URL('./data/invoice-demo.pdf',import.meta.url)).subarray(0,5).toString(),'%PDF-');assert.equal(states[3].title,'Готовим отгрузку');assert.equal(states[3].payment,'Оплачено');});
